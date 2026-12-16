@@ -51,6 +51,13 @@ func runWindow() {
 			DisableWebViewDrop: true,
 		},
 		Bind: []any{app},
+		// Only one window: the shortcut pressed again brings it forward. The
+		// receiver doesn't take part, so on macOS the shortcut must open a
+		// new instance (open -n) next to it.
+		SingleInstanceLock: &options.SingleInstanceLock{
+			UniqueId:               "com.wails.taildropper.window",
+			OnSecondInstanceLaunch: app.onSecondInstance,
+		},
 		Mac: &mac.Options{
 			TitleBar:   mac.TitleBarHiddenInset(),
 			Appearance: mac.NSAppearanceNameDarkAqua,

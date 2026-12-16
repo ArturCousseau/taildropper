@@ -9,6 +9,7 @@ import (
 	goruntime "runtime"
 	"time"
 
+	"github.com/wailsapp/wails/v2/pkg/options"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"tailscale.com/client/local"
 
@@ -47,6 +48,14 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+}
+
+// onSecondInstance brings the window forward when taildropper is launched
+// again while it is open.
+func (a *App) onSecondInstance(options.SecondInstanceData) {
+	runtime.WindowUnminimise(a.ctx)
+	runtime.Show(a.ctx)
+	runtime.WindowShow(a.ctx)
 }
 
 // AddPaths turns dropped or picked paths into items.
