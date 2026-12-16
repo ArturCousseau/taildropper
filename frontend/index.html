@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>taildropper</title>
+</head>
+<body>
+<main id="app">
+    <div class="titlebar"></div>
+    <section id="zone" class="zone">
+        <svg class="zone-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v11m0 0-4-4m4 4 4-4"/>
+            <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+        </svg>
+        <p class="zone-hint">
+            Drop files here, or paste with <kbd id="paste-key">Ctrl V</kbd>.<br>
+            Pasted text and images are sent as files.
+        </p>
+        <button id="select" class="button" type="button">Select a File…</button>
+    </section>
+
+    <ul id="files" class="files" hidden></ul>
+    <p id="status" class="status" role="status"></p>
+</main>
+<script src="./src/main.js" type="module"></script>
+</body>
+</html>

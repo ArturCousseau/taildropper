@@ -1,0 +1,122 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+
+	"github.com/ArturCousseau/taildropper/internal/clipboard"
+	"github.com/ArturCousseau/taildropper/internal/staging"
+)
+
+// Item is a file queued for sending.
+type Item struct {
+	Path string `json:"path"`
+	Name string `json:"name"`
+	Size int64  `json:"size"`
+	// Kind is "file" for files the user picked, dropped or copied, and
+	// "text" or "image" for pasted content saved as a file.
+	Kind string `json:"kind"`
+}
+
+// Added is the result of adding files: the ones that can be sent and the
+// paths that were skipped (folders, unreadable files).
+type Added struct {
+	Items   []Item   `json:"items"`
+	Skipped []string `json:"skipped"`
+}
+
+// App holds the methods bound to the frontend.
+type App struct {
+	ctx context.Context
+}
+
+func NewApp() *App {
+	return &App{}
+}
+
+func (a *App) startup(ctx context.Context) {
+	a.ctx = ctx
+}
+
+// AddPaths turns dropped or picked paths into items.
+func (a *App) AddPaths(paths []string) Added {
+	var added Added
+	for _, p := range paths {
+		item, err := statItem(p, "file")
+		if err != nil {
+			added.Skipped = append(added.Skipped, filepath.Base(p))
+			continue
+		}
+		added.Items = append(added.Items, item)
+	}
+	return added
+}
+
+// Paste reads the clipboard: copied files are added as they are, an image or
+// text is saved as a file first.
+func (a *App) Paste() (Added, error) {
+	c, err := clipboard.Read()
+	if err != nil {
+		return Added{}, err
+	}
+	if len(c.Files) > 0 {
+		return a.AddPaths(c.Files), nil
+	}
+	if c.Empty() {
+		return Added{}, errors.New("the clipboard is empty")
+	}
+
+	dir, err := staging.Dir()
+	if err != nil {
+		return Added{}, err
+	}
+	var path, kind string
+	if len(c.PNG) > 0 {
+		path, err = staging.SavePNG(dir, c.PNG, time.Now())
+		kind = "image"
+	} else {
+		path, err = staging.SaveText(dir, c.Text, time.Now())
+		kind = "text"
+	}
+	if err != nil {
+		return Added{}, err
+	}
+	item, err := statItem(path, kind)
+	if err != nil {
+		return Added{}, err
+	}
+	return Added{Items: []Item{item}}, nil
+}
+
+// SelectFiles opens the file picker.
+func (a *App) SelectFiles() (Added, error) {
+	paths, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
+		Title: "Select Files to Send",
+	})
+	if err != nil {
+		return Added{}, err
+	}
+	return a.AddPaths(paths), nil
+}
+
+// Close quits the app.
+func (a *App) Close() {
+	runtime.Quit(a.ctx)
+}
+
+func statItem(path, kind string) (Item, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return Item{}, err
+	}
+	if !info.Mode().IsRegular() {
+		return Item{}, fmt.Errorf("%s is not a regular file", path)
+	}
+	return Item{Path: path, Name: info.Name(), Size: info.Size(), Kind: kind}, nil
+}
