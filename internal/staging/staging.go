@@ -62,3 +62,13 @@ func save(dir, prefix, ext string, data []byte, now time.Time) (string, error) {
 	}
 	return "", fmt.Errorf("too many files named %s in %s", base+ext, dir)
 }
+
+// Clean removes the files among paths that are in dir, once they are sent,
+// and leaves every other file alone.
+func Clean(dir string, paths []string) {
+	for _, p := range paths {
+		if filepath.Dir(p) == filepath.Clean(dir) {
+			os.Remove(p)
+		}
+	}
+}

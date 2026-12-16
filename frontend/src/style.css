@@ -366,3 +366,78 @@ kbd {
 .main .status {
     padding: 0 10px;
 }
+
+/* Step 3: result */
+
+.send {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    height: 100%;
+    padding: 24px 32px;
+    text-align: center;
+}
+
+.send h1 {
+    font-size: 17px;
+}
+
+.send-icon {
+    width: 36px;
+    height: 36px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.send.done .send-icon {
+    stroke: var(--online);
+}
+
+.send.failed .send-icon {
+    stroke: var(--error);
+}
+
+.bar {
+    width: 100%;
+    max-width: 320px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--button);
+    overflow: hidden;
+}
+
+.bar-fill {
+    width: 0;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--selection);
+    transition: width 0.1s linear;
+}
+
+.send-detail {
+    margin: 0;
+    max-width: 100%;
+    color: var(--muted);
+    font-size: 12.5px;
+    overflow-wrap: anywhere;
+}
+
+.send-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.button-primary {
+    background: var(--selection);
+    color: #fff;
+}
+
+.button-primary:hover {
+    background: #2f63e6;
+}

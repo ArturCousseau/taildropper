@@ -1,18 +1,24 @@
 import './style.css';
 
-import {AddPaths, Close, Devices, Paste, SelectFiles} from '../wailsjs/go/main/App';
-import {Environment, OnFileDrop, WindowCenter, WindowSetSize} from '../wailsjs/runtime/runtime';
+import {AddPaths, Close, Devices, Paste, SelectFiles, Send} from '../wailsjs/go/main/App';
+import {Environment, EventsOn, OnFileDrop, WindowCenter, WindowSetSize} from '../wailsjs/runtime/runtime';
 
 const SIZES = {
     drop: [480, 340],
     pick: [720, 460],
+    send: [480, 340],
 };
+// How long the success message stays before the window closes.
+const CLOSE_AFTER_SEND_MS = 1500;
 // How often the device list is refreshed while it is shown, to catch devices
 // going online or offline.
 const REFRESH_MS = 5000;
 
 const dropView = document.getElementById('drop');
 const pickView = document.getElementById('pick');
+const sendView = document.getElementById('send');
+const sendFill = document.getElementById('send-fill');
+const sendDetail = document.getElementById('send-detail');
 const filesEl = document.getElementById('files');
 const devicesEl = document.getElementById('devices');
 
@@ -24,6 +30,10 @@ let devicesError = '';
 let selectedID = '';
 let step = 'drop';
 let refreshTimer = 0;
+// The send in progress or last tried: {device, paths}.
+let sending = null;
+// 'sending', 'done' or 'failed'.
+let sendState = '';
 
 const ICONS = {
     computer: '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
@@ -50,6 +60,12 @@ function formatSize(bytes) {
     return `${i === 0 ? n : n.toFixed(1)} ${units[i]}`;
 }
 
+// errorText drops the "Error: " prefix that the Go error picks up on its way
+// to the frontend.
+function errorText(err) {
+    return String(err).replace(/^Error: /, '');
+}
+
 function setStatus(text, isError = false) {
     const el = document.getElementById(step === 'drop' ? 'drop-status' : 'pick-status');
     el.textContent = text;
@@ -65,6 +81,7 @@ function showStep(next) {
     step = next;
     dropView.hidden = step !== 'drop';
     pickView.hidden = step !== 'pick';
+    sendView.hidden = step !== 'send';
     WindowSetSize(...SIZES[step]);
     WindowCenter();
 
@@ -128,10 +145,13 @@ function add(result) {
 }
 
 async function run(action) {
+    if (step === 'send') {
+        return;
+    }
     try {
         add(await action());
     } catch (err) {
-        setStatus(String(err), true);
+        setStatus(errorText(err), true);
     }
 }
 
@@ -142,7 +162,7 @@ async function loadDevices() {
         devices = await Devices();
         devicesError = '';
     } catch (err) {
-        devicesError = String(err);
+        devicesError = errorText(err);
     }
     const selected = devices.devices.find((d) => d.id === selectedID);
     if (!selected?.canReceive) {
@@ -240,14 +260,64 @@ function moveSelection(dir) {
     select(choices[next].id);
 }
 
+function plural(n, word) {
+    return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+// Send
+
+const SEND_ICONS = {
+    sending: '<path d="M12 19V5m0 0-6 6m6-6 6 6"/>',
+    done: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 10"/>',
+    failed: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
+};
+
+function setSendState(state, title, detail) {
+    sendState = state;
+    sendView.className = `send ${state}`;
+    document.getElementById('send-icon').innerHTML = SEND_ICONS[state];
+    document.getElementById('send-title').textContent = title;
+    sendDetail.textContent = detail;
+    document.getElementById('send-bar').hidden = state !== 'sending';
+    document.getElementById('send-actions').hidden = state !== 'failed';
+}
+
 function send() {
-    const d = devices.devices.find((d) => d.id === selectedID);
-    if (!d || files.size === 0) {
+    const device = devices.devices.find((d) => d.id === selectedID);
+    if (!device || files.size === 0) {
         return;
     }
-    // Sending is step 3 of the spec.
-    setStatus(`Sending is not implemented yet (${files.size} file${files.size === 1 ? '' : 's'} to ${d.name})`);
+    sending = {device, paths: [...files.keys()]};
+    startSend();
 }
+
+async function startSend() {
+    if (sendState === 'sending') {
+        return;
+    }
+    const {device, paths} = sending;
+    showStep('send');
+    sendFill.style.width = '0%';
+    setSendState('sending', `Sending ${plural(paths.length, 'file')} to ${device.name}…`, '');
+    try {
+        await Send(device.id, paths);
+    } catch (err) {
+        setSendState('failed', `Couldn't send to ${device.name}`, errorText(err));
+        document.getElementById('retry').focus();
+        return;
+    }
+    setSendState('done', `Sent to ${device.name}`, plural(paths.length, 'file'));
+    setTimeout(Close, CLOSE_AFTER_SEND_MS);
+}
+
+EventsOn('send:progress', (p) => {
+    if (sendState !== 'sending') {
+        return;
+    }
+    sendFill.style.width = `${p.total > 0 ? (p.sent / p.total) * 100 : 100}%`;
+    const which = p.count > 1 ? `${p.index} of ${p.count}: ` : '';
+    sendDetail.textContent = `${which}${p.file} — ${formatSize(p.sent)} of ${formatSize(p.total)}`;
+});
 
 // Input
 
@@ -255,6 +325,8 @@ OnFileDrop((x, y, paths) => run(() => AddPaths(paths)), true);
 
 document.getElementById('select').addEventListener('click', () => run(SelectFiles));
 document.getElementById('add').addEventListener('click', () => run(SelectFiles));
+document.getElementById('retry').addEventListener('click', startSend);
+document.getElementById('back').addEventListener('click', () => showStep('pick'));
 
 document.addEventListener('keydown', (event) => {
     const mod = event.metaKey || event.ctrlKey;
@@ -273,6 +345,9 @@ document.addEventListener('keydown', (event) => {
     } else if (step === 'pick' && event.key === 'Enter') {
         event.preventDefault();
         send();
+    } else if (step === 'send' && sendState === 'failed' && event.key === 'Enter') {
+        event.preventDefault();
+        startSend();
     }
 });
 

@@ -4,8 +4,9 @@ A small drop window for [Taildrop](https://tailscale.com/kb/1106/taildrop):
 press a shortcut, drop or paste files, pick one of your devices, done.
 Runs on macOS and Linux.
 
-> Work in progress: this README is the spec. Steps 1 and 2 of the flow are
-> implemented (see [First step](#first-step)); sending (step 3) is not yet.
+> Work in progress: this README is the spec. The sending flow (steps 1 to 3)
+> works; [Text](#text) on the receiving side and [Receiving](#receiving) are
+> not implemented yet.
 > Not affiliated with Tailscale.
 
 ## Why
@@ -55,6 +56,12 @@ No ping, details or other panels from the Tailscale app.
 - A success message that closes the window after one or two seconds.
 - On failure (for example, the device went offline mid-transfer) the message
   stays open with a **Try again** action.
+
+Pasted text and images that were sent are deleted from the staging folder.
+
+On Linux, sending also needs the one-time
+`sudo tailscale set --operator=$USER` (see [Receiving](#receiving)):
+`tailscaled` only lets root and the operator send files.
 
 ## Text
 

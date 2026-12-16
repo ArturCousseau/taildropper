@@ -47,3 +47,25 @@ func TestSavePNG(t *testing.T) {
 		t.Errorf("got %s, want %s", got, want)
 	}
 }
+
+func TestClean(t *testing.T) {
+	dir := t.TempDir()
+	other := t.TempDir()
+	staged, err := SaveText(dir, "hello", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	kept := filepath.Join(other, "kept.txt")
+	if err := os.WriteFile(kept, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	Clean(dir, []string{staged, kept})
+
+	if _, err := os.Stat(staged); !os.IsNotExist(err) {
+		t.Errorf("staged file still there: %v", err)
+	}
+	if _, err := os.Stat(kept); err != nil {
+		t.Errorf("other file removed: %v", err)
+	}
+}

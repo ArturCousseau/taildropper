@@ -39,6 +39,18 @@
             <p id="pick-status" class="status" role="status"></p>
         </div>
     </section>
+
+    <!-- Step 3: result -->
+    <section id="send" class="send" hidden>
+        <svg id="send-icon" class="send-icon" viewBox="0 0 24 24" aria-hidden="true"></svg>
+        <h1 id="send-title"></h1>
+        <div id="send-bar" class="bar"><div id="send-fill" class="bar-fill"></div></div>
+        <p id="send-detail" class="send-detail"></p>
+        <div id="send-actions" class="send-actions" hidden>
+            <button id="back" class="button" type="button">Back</button>
+            <button id="retry" class="button button-primary" type="button">Try Again</button>
+        </div>
+    </section>
 </main>
 <script src="./src/main.js" type="module"></script>
 </body>
