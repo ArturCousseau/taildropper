@@ -14,7 +14,7 @@ const (
 	label   = "com.wails.taildropper.receive"
 )
 
-func install(exe, dir string) error {
+func install(exe string, flags []string) error {
 	// exe is …/taildropper.app/Contents/MacOS/taildropper.
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if !strings.HasSuffix(bundle, ".app") {
@@ -44,7 +44,7 @@ func install(exe, dir string) error {
 		return err
 	}
 	logPath := filepath.Join(home, "Library", "Logs", "taildropper.log")
-	args := receiveArgs(filepath.Join(appPath, "Contents", "MacOS", "taildropper"), dir)
+	args := append([]string{filepath.Join(appPath, "Contents", "MacOS", "taildropper"), "receive"}, flags...)
 	if err := os.MkdirAll(filepath.Dir(plist), 0o755); err != nil {
 		return err
 	}
@@ -57,6 +57,22 @@ func install(exe, dir string) error {
 	fmt.Println("Started the receiver:", plist)
 	fmt.Println("Log:", logPath)
 	return nil
+}
+
+func startReceiver() error {
+	plist, err := plistPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(plist); err != nil {
+		return nil // not installed
+	}
+	// Loads the agent if it was quit or never loaded; a running one is left
+	// alone.
+	if err := run("launchctl", "print", domain()+"/"+label); err != nil {
+		return run("launchctl", "bootstrap", domain(), plist)
+	}
+	return run("launchctl", "kickstart", domain()+"/"+label)
 }
 
 func uninstall() error {
@@ -110,7 +126,10 @@ func agentPlist(args []string, logPath string) []byte {
 	<key>RunAtLoad</key>
 	<true/>
 	<key>KeepAlive</key>
-	<true/>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
 	<key>ProcessType</key>
 	<string>Interactive</string>
 	<key>StandardOutPath</key>

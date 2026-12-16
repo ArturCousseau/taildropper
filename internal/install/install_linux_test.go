@@ -12,3 +12,16 @@ func TestUnitFile(t *testing.T) {
 		t.Errorf("unit file:\n%s\nwant line:\n%s", got, want)
 	}
 }
+
+func TestDesktopEntry(t *testing.T) {
+	got := desktopEntry("/home/a/.local/bin/taildropper")
+	for _, want := range []string{
+		"Exec=\"/home/a/.local/bin/taildropper\"\n",
+		"Icon=taildropper\n",
+		"StartupWMClass=taildropper\n",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("desktop entry:\n%s\nmissing %q", got, want)
+		}
+	}
+}

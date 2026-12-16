@@ -23,8 +23,8 @@ systems.
 
 ## Flow
 
-The window opens from a global shortcut (`Hyper+Shift+C` on both machines)
-and goes through three steps.
+The window opens from a global shortcut (see [Shortcut](#shortcut)) and goes
+through three steps.
 
 ### 1. Drop
 
@@ -112,17 +112,24 @@ and the system font. See [CLAUDE.md](CLAUDE.md#look) for details.
 
 ## Shortcut
 
-The app does not register a global shortcut itself (for now). The shortcut
-lives in the window manager config in the dotfiles:
+A global shortcut opens the window: `⌃⌥T` (Control+Option+T, T for
+Taildrop) by default, since hardly any app uses it, unlike `⌘⇧C` (the
+browsers' "inspect element"). `install --shortcut` changes it, e.g.
+`--shortcut hyper+shift+c` (Hyper is Control+Option+Command) or `none`.
 
-- macOS: AeroSpace (`~/.aerospace.toml`)
-- Linux: Hyprland (`~/.config/hypr/user.lua`)
+- **macOS:** the receiver registers it, so it works without any window
+  manager config. The receiver also puts an icon in the menu bar, with
+  **Send Files…** and **Quit taildropper**; the app has no Dock icon. After
+  quitting, opening the window starts the receiver again.
+- **Linux:** Wayland doesn't let apps grab global keys, so the shortcut lives
+  in the Hyprland config in the dotfiles (`~/.config/hypr/user.lua`),
+  running `~/.local/bin/taildropper`.
+
+Only one window opens at a time: the shortcut pressed again brings it
+forward.
 
 ## Open questions
 
-- Send to several devices at once? Easy to do, but the list would need
-  checkboxes instead of a single selection.
-- Register the global shortcut inside the app instead of the window manager?
 - Links: send as `.txt`, or as a format the receiver can open directly?
 
 ## First step
@@ -177,7 +184,11 @@ build/bin/taildropper.app/Contents/MacOS/taildropper install
 build/bin/taildropper install
 ```
 
-`install --dir <folder>` changes where received files go. Running `install`
+`install --dir <folder>` changes where received files go, and
+`install --shortcut <keys>` the macOS shortcut (see [Shortcut](#shortcut)).
+On Linux, `install` also adds a desktop entry
+(`~/.local/share/applications/taildropper.desktop`), so app launchers list
+taildropper, and the icon in `~/.local/share/icons`. Running `install`
 again updates the app and restarts the receiver; `taildropper uninstall`
 removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
 `journalctl --user -u taildropper-receive` on Linux.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
 	goruntime "runtime"
@@ -15,8 +16,10 @@ import (
 
 	"github.com/ArturCousseau/taildropper/internal/clipboard"
 	"github.com/ArturCousseau/taildropper/internal/devices"
+	"github.com/ArturCousseau/taildropper/internal/install"
 	"github.com/ArturCousseau/taildropper/internal/send"
 	"github.com/ArturCousseau/taildropper/internal/staging"
+	"github.com/ArturCousseau/taildropper/internal/window"
 )
 
 // Item is a file queued for sending.
@@ -48,6 +51,19 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// The window exists but isn't on screen yet: adjust it now so the macOS
+	// buttons never show.
+	window.Prepare()
+	// The window is how to get the receiver back after quitting it.
+	go func() {
+		if err := install.StartReceiver(); err != nil {
+			log.Printf("starting the receiver: %v", err)
+		}
+	}()
+}
+
+func (a *App) domReady(ctx context.Context) {
+	window.Prepare()
 }
 
 // onSecondInstance brings the window forward when taildropper is launched

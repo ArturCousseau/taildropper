@@ -10,7 +10,9 @@ import (
 
 	"github.com/ArturCousseau/taildropper/internal/install"
 	"github.com/ArturCousseau/taildropper/internal/mainloop"
+	"github.com/ArturCousseau/taildropper/internal/menubar"
 	"github.com/ArturCousseau/taildropper/internal/receive"
+	"github.com/ArturCousseau/taildropper/internal/shortcut"
 )
 
 // commands are the subcommands; without one, taildropper opens the window.
@@ -23,8 +25,13 @@ var commands = map[string]func(args []string){
 func receiveCommand(args []string) {
 	fs := flag.NewFlagSet("receive", flag.ExitOnError)
 	dir := fs.String("dir", "", "folder for received files (default: Downloads)")
+	key := fs.String("shortcut", shortcut.Default, `macOS: shortcut that opens the window, e.g. "cmd+shift+c", or "none"`)
 	fs.Parse(args)
 
+	sc, err := parseShortcut(*key)
+	if err != nil {
+		log.Fatal(err)
+	}
 	d, err := dirOrDefault(*dir)
 	if err != nil {
 		log.Fatal(err)
@@ -33,6 +40,7 @@ func receiveCommand(args []string) {
 		log.Fatal(err)
 	}
 	log.Printf("receiving in %s", d)
+	menubar.Setup(d, sc)
 	mainloop.Run(func() error {
 		return receive.Run(context.Background(), d)
 	})
@@ -41,8 +49,9 @@ func receiveCommand(args []string) {
 func installCommand(args []string) {
 	fs := flag.NewFlagSet("install", flag.ExitOnError)
 	dir := fs.String("dir", "", "folder for received files (default: Downloads)")
+	key := fs.String("shortcut", "", `macOS: shortcut that opens the window, e.g. "cmd+shift+c", or "none" (default "`+shortcut.Default+`")`)
 	fs.Usage = func() {
-		fmt.Fprintln(fs.Output(), "Usage: taildropper install [--dir folder]")
+		fmt.Fprintln(fs.Output(), "Usage: taildropper install [--dir folder] [--shortcut keys]")
 		fmt.Fprintln(fs.Output(), "Installs taildropper and starts the service that receives files.")
 		fs.PrintDefaults()
 	}
@@ -56,7 +65,12 @@ func installCommand(args []string) {
 		}
 		d = abs
 	}
-	if err := install.Install(d); err != nil {
+	if *key != "" {
+		if _, err := parseShortcut(*key); err != nil {
+			log.Fatal(err)
+		}
+	}
+	if err := install.Install(d, *key); err != nil {
 		log.Fatal(err)
 	}
 }
@@ -65,6 +79,18 @@ func uninstallCommand(args []string) {
 	if err := install.Uninstall(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// parseShortcut returns nil for "none".
+func parseShortcut(s string) (*shortcut.Shortcut, error) {
+	if s == "none" {
+		return nil, nil
+	}
+	sc, err := shortcut.Parse(s)
+	if err != nil {
+		return nil, err
+	}
+	return &sc, nil
 }
 
 func dirOrDefault(dir string) (string, error) {

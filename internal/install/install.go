@@ -12,14 +12,21 @@ import (
 )
 
 // Install copies the running taildropper to its install location and
-// (re)starts the receive service. dir is the folder passed to receive; empty
-// keeps its default.
-func Install(dir string) error {
+// (re)starts the receive service. dir and shortcut are passed to receive;
+// empty keeps their defaults. The shortcut only applies on macOS.
+func Install(dir, shortcut string) error {
 	exe, err := executable()
 	if err != nil {
 		return err
 	}
-	return install(exe, dir)
+	return install(exe, receiveFlags(dir, shortcut))
+}
+
+// StartReceiver starts the installed receiver if it isn't running, for
+// example after it was quit from the menu bar. It does nothing when
+// taildropper isn't installed.
+func StartReceiver() error {
+	return startReceiver()
 }
 
 // Uninstall stops and removes the receive service and the installed app.
@@ -35,12 +42,15 @@ func executable() (string, error) {
 	return filepath.EvalSymlinks(exe)
 }
 
-func receiveArgs(exe, dir string) []string {
-	args := []string{exe, "receive"}
+func receiveFlags(dir, shortcut string) []string {
+	var flags []string
 	if dir != "" {
-		args = append(args, "--dir", dir)
+		flags = append(flags, "--dir", dir)
 	}
-	return args
+	if shortcut != "" {
+		flags = append(flags, "--shortcut", shortcut)
+	}
+	return flags
 }
 
 func run(name string, args ...string) error {
