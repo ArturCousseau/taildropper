@@ -1,11 +1,16 @@
 :root {
     --bg: #1e1e1e;
+    --sidebar: #191919;
+    --divider: #2e2e2e;
     --text: #e8e8e8;
     --muted: #9a9a9a;
     --border: #5a5a5a;
     --button: #3a3a3a;
     --button-hover: #464646;
     --row: #262626;
+    --selection: #2456d6;
+    --online: #30c454;
+    --offline: #555;
     --accent: #f2525a;
     --error: #ff6b6b;
 
@@ -33,12 +38,12 @@ body {
     background: var(--bg);
 }
 
+[hidden] {
+    display: none !important;
+}
+
 #app {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
     height: 100%;
-    padding: 12px 16px;
     /* The whole window takes file drops. */
     --wails-drop-target: drop;
 }
@@ -48,20 +53,47 @@ body {
     display: none;
 }
 
-.darwin #app {
-    padding-top: 0;
-}
-
 .darwin .titlebar {
     display: block;
-    flex: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     height: 34px;
+    z-index: 1;
     --wails-draggable: drag;
+}
+
+h1, h2 {
+    margin: 0;
+    font-weight: 700;
+}
+
+h1 {
+    font-size: 22px;
+}
+
+h2 {
+    font-size: 15px;
+    color: var(--muted);
+}
+
+/* Step 1: drop */
+
+.drop {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    padding: 12px 16px;
+}
+
+.darwin .drop {
+    padding-top: 34px;
 }
 
 .zone {
     flex: 1;
-    min-height: 140px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -116,8 +148,73 @@ kbd {
     background: var(--button-hover);
 }
 
+.status {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.status:empty {
+    display: none;
+}
+
+.status.error {
+    color: var(--error);
+}
+
+/* Step 2: files and device */
+
+.pick {
+    display: flex;
+    height: 100%;
+}
+
+.sidebar {
+    flex: none;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 10px 12px;
+    background: var(--sidebar);
+    border-right: 1px solid var(--divider);
+    transition: background 0.1s;
+}
+
+.darwin .sidebar {
+    padding-top: 40px;
+}
+
+.wails-drop-target-active .sidebar {
+    background: #22191a;
+}
+
+.section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 6px;
+}
+
+.icon-button {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background: var(--button);
+    color: var(--text);
+    font: inherit;
+    font-size: 17px;
+    line-height: 1;
+}
+
+.icon-button:hover {
+    background: var(--button-hover);
+}
+
 .files {
-    max-height: 40%;
+    flex: 1;
     margin: 0;
     padding: 0;
     overflow-y: auto;
@@ -127,17 +224,21 @@ kbd {
 .file {
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
+    gap: 6px;
+    padding: 5px 6px;
     border-radius: 6px;
 }
 
-.file:nth-child(odd) {
+.file:hover {
     background: var(--row);
 }
 
-.file-name {
+.file-text {
     flex: 1;
+    min-width: 0;
+}
+
+.file-name {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -149,6 +250,7 @@ kbd {
 }
 
 .file-remove {
+    flex: none;
     padding: 0 6px;
     border: none;
     border-radius: 4px;
@@ -164,13 +266,103 @@ kbd {
     color: var(--text);
 }
 
-.status {
-    min-height: 1.2em;
-    margin: 0;
-    color: var(--muted);
-    font-size: 12px;
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 12px 12px;
 }
 
-.status.error {
-    color: var(--error);
+.darwin .main {
+    padding-top: 40px;
+}
+
+.main h1 {
+    padding: 0 10px;
+}
+
+.devices {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.devices h2 {
+    padding: 4px 10px 6px;
+}
+
+.device {
+    padding: 6px 10px 7px;
+    border-radius: 8px;
+}
+
+.device[aria-disabled="true"] {
+    opacity: 0.45;
+}
+
+.device[aria-selected="true"] {
+    background: var(--selection);
+    color: #fff;
+}
+
+.device-line {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.device-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 15px;
+}
+
+.dot {
+    flex: none;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--offline);
+}
+
+.dot.online {
+    background: var(--online);
+}
+
+.os-icon {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.85;
+}
+
+.device-ip {
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+}
+
+.device[aria-selected="true"] .device-ip {
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.devices-error {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0 10px;
+    color: var(--muted);
+}
+
+.main .status {
+    padding: 0 10px;
 }

@@ -6,22 +6,39 @@
     <title>taildropper</title>
 </head>
 <body>
+<div class="titlebar"></div>
 <main id="app">
-    <div class="titlebar"></div>
-    <section id="zone" class="zone">
-        <svg class="zone-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3v11m0 0-4-4m4 4 4-4"/>
-            <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
-        </svg>
-        <p class="zone-hint">
-            Drop files here, or paste with <kbd id="paste-key">Ctrl V</kbd>.<br>
-            Pasted text and images are sent as files.
-        </p>
-        <button id="select" class="button" type="button">Select a File…</button>
+    <!-- Step 1: drop -->
+    <section id="drop" class="drop">
+        <div class="zone">
+            <svg class="zone-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3v11m0 0-4-4m4 4 4-4"/>
+                <path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+            </svg>
+            <p class="zone-hint">
+                Drop files here, or paste with <kbd class="paste-key">Ctrl V</kbd>.<br>
+                Pasted text and images are sent as files.
+            </p>
+            <button id="select" class="button" type="button">Select a File…</button>
+        </div>
+        <p id="drop-status" class="status" role="status"></p>
     </section>
 
-    <ul id="files" class="files" hidden></ul>
-    <p id="status" class="status" role="status"></p>
+    <!-- Step 2: files and device -->
+    <section id="pick" class="pick" hidden>
+        <aside class="sidebar">
+            <header class="section-head">
+                <h2>Files</h2>
+                <button id="add" class="icon-button" type="button" title="Add Files">+</button>
+            </header>
+            <ul id="files" class="files"></ul>
+        </aside>
+        <div class="main">
+            <h1>Devices</h1>
+            <div id="devices" class="devices" role="listbox" aria-label="Devices"></div>
+            <p id="pick-status" class="status" role="status"></p>
+        </div>
+    </section>
 </main>
 <script src="./src/main.js" type="module"></script>
 </body>
