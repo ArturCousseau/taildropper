@@ -1,0 +1,10 @@
+# Design references: screenshots with the account email and tailnet IPs
+design/reference/
+
+# OS
+.DS_Store
+
+# Build
+build/bin/
+node_modules/
+frontend/dist/
