@@ -1,0 +1,20 @@
+<!-- taildropper app icon: the drop zone. 1024 grid with the usual macOS
+     margin. Rendered to build/appicon.png (1024) and
+     internal/install/icon.png (512). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#34353a"/>
+      <stop offset="1" stop-color="#1c1c1e"/>
+    </linearGradient>
+    <linearGradient id="pink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6f75"/>
+      <stop offset="1" stop-color="#e83f48"/>
+    </linearGradient>
+    <path id="squircle" d="M512 100c-180 0-262 0-321 30a160 160 0 0 0-61 61c-30 59-30 141-30 321s0 262 30 321a160 160 0 0 0 61 61c59 30 141 30 321 30s262 0 321-30a160 160 0 0 0 61-61c30-59 30-141 30-321s0-262-30-321a160 160 0 0 0-61-61c-59-30-141-30-321-30z"/>
+  </defs>
+      <use xlink:href="#squircle" fill="url(#bg)"/>
+      <rect x="250" y="250" width="524" height="524" rx="84" fill="none" stroke="#8a8a90" stroke-width="26" stroke-dasharray="62 40"/>
+      <path d="M512 340v250m0 0-95-95m95 95 95-95" fill="none" stroke="url(#pink)" stroke-width="52" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M380 600v60a40 40 0 0 0 40 40h184a40 40 0 0 0 40-40v-60" fill="none" stroke="#fff" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>

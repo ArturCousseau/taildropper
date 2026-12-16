@@ -14,7 +14,7 @@ const (
 	label   = "com.wails.taildropper.receive"
 )
 
-func install(exe, dir string) error {
+func install(exe string, flags []string) error {
 	// exe is …/taildropper.app/Contents/MacOS/taildropper.
 	bundle := filepath.Dir(filepath.Dir(filepath.Dir(exe)))
 	if !strings.HasSuffix(bundle, ".app") {
@@ -44,7 +44,7 @@ func install(exe, dir string) error {
 		return err
 	}
 	logPath := filepath.Join(home, "Library", "Logs", "taildropper.log")
-	args := receiveArgs(filepath.Join(appPath, "Contents", "MacOS", "taildropper"), dir)
+	args := append([]string{filepath.Join(appPath, "Contents", "MacOS", "taildropper"), "receive"}, flags...)
 	if err := os.MkdirAll(filepath.Dir(plist), 0o755); err != nil {
 		return err
 	}

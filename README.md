@@ -23,8 +23,8 @@ systems.
 
 ## Flow
 
-The window opens from a global shortcut (`Hyper+Shift+C` on both machines)
-and goes through three steps.
+The window opens from a global shortcut (see [Shortcut](#shortcut)) and goes
+through three steps.
 
 ### 1. Drop
 
@@ -112,7 +112,10 @@ and the system font. See [CLAUDE.md](CLAUDE.md#look) for details.
 
 ## Shortcut
 
-`Hyper+Shift+C` (Control+Option+Shift+Command+C) opens the window.
+A global shortcut opens the window: `⌃⌥T` (Control+Option+T, T for
+Taildrop) by default, since hardly any app uses it, unlike `⌘⇧C` (the
+browsers' "inspect element"). `install --shortcut` changes it, e.g.
+`--shortcut hyper+shift+c` (Hyper is Control+Option+Command) or `none`.
 
 - **macOS:** the receiver registers it, so it works without any window
   manager config. The receiver also puts an icon in the menu bar, with
@@ -181,7 +184,10 @@ build/bin/taildropper.app/Contents/MacOS/taildropper install
 build/bin/taildropper install
 ```
 
-`install --dir <folder>` changes where received files go. Running `install`
+`install --dir <folder>` changes where received files go, and
+`install --shortcut <keys>` the macOS shortcut (see [Shortcut](#shortcut)).
+On Linux, `install` also puts the icon in `~/.local/share/icons` for the
+notifications. Running `install`
 again updates the app and restarts the receiver; `taildropper uninstall`
 removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
 `journalctl --user -u taildropper-receive` on Linux.

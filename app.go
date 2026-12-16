@@ -51,6 +51,9 @@ func NewApp() *App {
 
 func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
+	// The window exists but isn't on screen yet: adjust it now so the macOS
+	// buttons never show.
+	window.Prepare()
 	// The window is how to get the receiver back after quitting it.
 	go func() {
 		if err := install.StartReceiver(); err != nil {
@@ -60,7 +63,7 @@ func (a *App) startup(ctx context.Context) {
 }
 
 func (a *App) domReady(ctx context.Context) {
-	window.HideButtons()
+	window.Prepare()
 }
 
 // onSecondInstance brings the window forward when taildropper is launched

@@ -5,8 +5,9 @@ package window
 #cgo LDFLAGS: -framework AppKit
 #import <AppKit/AppKit.h>
 
-static void hideButtons(void) {
+static void prepare(void) {
 	dispatch_async(dispatch_get_main_queue(), ^{
+		[NSApp setActivationPolicy:NSApplicationActivationPolicyAccessory];
 		for (NSWindow *w in [NSApp windows]) {
 			[[w standardWindowButton:NSWindowCloseButton] setHidden:YES];
 			[[w standardWindowButton:NSWindowMiniaturizeButton] setHidden:YES];
@@ -17,6 +18,6 @@ static void hideButtons(void) {
 */
 import "C"
 
-func hideButtons() {
-	C.hideButtons()
+func prepare() {
+	C.prepare()
 }

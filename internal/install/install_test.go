@@ -5,11 +5,11 @@ import (
 	"testing"
 )
 
-func TestReceiveArgs(t *testing.T) {
-	if got := strings.Join(receiveArgs("/bin/td", ""), " "); got != "/bin/td receive" {
+func TestReceiveFlags(t *testing.T) {
+	if got := receiveFlags("", ""); len(got) != 0 {
 		t.Errorf("got %q", got)
 	}
-	if got := strings.Join(receiveArgs("/bin/td", "/data/In Box"), "|"); got != "/bin/td|receive|--dir|/data/In Box" {
+	if got := strings.Join(receiveFlags("/data/In Box", "hyper+shift+c"), "|"); got != "--dir|/data/In Box|--shortcut|hyper+shift+c" {
 		t.Errorf("got %q", got)
 	}
 }

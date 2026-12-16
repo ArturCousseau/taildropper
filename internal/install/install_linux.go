@@ -1,18 +1,36 @@
 package install
 
 import (
+	_ "embed"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
 const unit = "taildropper-receive.service"
 
-func install(exe, dir string) error {
+// icon is the app icon for notifications, rendered from design/icon.svg.
+//
+//go:embed icon.png
+var icon []byte
+
+func install(exe string, flags []string) error {
 	home, err := os.UserHomeDir()
 	if err != nil {
+		return err
+	}
+	if i := slices.Index(flags, "--shortcut"); i >= 0 {
+		fmt.Println("Ignoring --shortcut: on Linux the window manager binds the shortcut.")
+		flags = slices.Delete(flags, i, i+2)
+	}
+	iconPath := iconPath(home)
+	if err := os.MkdirAll(filepath.Dir(iconPath), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(iconPath, icon, 0o644); err != nil {
 		return err
 	}
 	bin := filepath.Join(home, ".local", "bin", "taildropper")
@@ -27,7 +45,7 @@ func install(exe, dir string) error {
 	if err := os.MkdirAll(filepath.Dir(unitPath), 0o755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(unitPath, []byte(unitFile(receiveArgs(bin, dir))), 0o644); err != nil {
+	if err := os.WriteFile(unitPath, []byte(unitFile(append([]string{bin, "receive"}, flags...))), 0o644); err != nil {
 		return err
 	}
 	for _, args := range [][]string{
@@ -60,6 +78,7 @@ func uninstall() error {
 	for _, path := range []string{
 		filepath.Join(home, ".config", "systemd", "user", unit),
 		filepath.Join(home, ".local", "bin", "taildropper"),
+		iconPath(home),
 	} {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
@@ -70,6 +89,11 @@ func uninstall() error {
 	}
 	fmt.Println("Removed the receiver and the installed binary")
 	return nil
+}
+
+// iconPath is where notifications find the icon by name ("taildropper").
+func iconPath(home string) string {
+	return filepath.Join(home, ".local", "share", "icons", "hicolor", "512x512", "apps", "taildropper.png")
 }
 
 // copyExecutable writes src to dst through a temporary file and a rename,
