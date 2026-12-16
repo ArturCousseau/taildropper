@@ -12,12 +12,12 @@ func TestSaveText(t *testing.T) {
 	now := time.Date(2026, 12, 16, 14, 30, 5, 0, time.Local)
 
 	want := []string{
-		"text-2026-12-16-143005-dcos-nagi.txt",
-		"text-2026-12-16-143005-2-dcos-nagi.txt",
-		"text-2026-12-16-143005-3-dcos-nagi.txt",
+		"text-2026-12-16-143005-laptop.txt",
+		"text-2026-12-16-143005-2-laptop.txt",
+		"text-2026-12-16-143005-3-laptop.txt",
 	}
 	for i, name := range want {
-		path, err := SaveText(dir, "hello", "dcos-nagi", now)
+		path, err := SaveText(dir, "hello", "laptop", now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -89,14 +89,14 @@ func TestParseTextName(t *testing.T) {
 		sender string
 		ok     bool
 	}{
-		{"text-2026-12-16-143005-dcos-nagi.txt", "dcos-nagi", true},
-		{"text-2026-12-16-143005-2-arturs-mac-mini.txt", "arturs-mac-mini", true},
-		{"text-2026-12-16-143005-dcos-nagi (1).txt", "dcos-nagi", true},
+		{"text-2026-12-16-143005-laptop.txt", "laptop", true},
+		{"text-2026-12-16-143005-2-mac-mini.txt", "mac-mini", true},
+		{"text-2026-12-16-143005-laptop (1).txt", "laptop", true},
 		{"text-2026-12-16-143005.txt", "", true},
 		{"text-2026-12-16-143005-2.txt", "", true},
 		{"text-notes.txt", "", false},
 		{"image-2026-12-16-143005.png", "", false},
-		{"text-2026-12-16-143005-dcos-nagi.txt.partial", "", false},
+		{"text-2026-12-16-143005-laptop.txt.partial", "", false},
 	}
 	for _, tt := range tests {
 		sender, ok := ParseTextName(tt.name)

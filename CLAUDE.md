@@ -19,7 +19,8 @@ changing behavior.
   `tsnet`, never store auth keys or tokens.
 - Only send to the user's own, online devices.
 - Don't take over receiving on macOS: the Tailscale app owns it.
-- The repository is private until there is a working version.
+- The repository is public: never commit personal data (emails, tailnet
+  IPs or names, device names, home paths). Tests use made-up names.
 
 ## Machines
 

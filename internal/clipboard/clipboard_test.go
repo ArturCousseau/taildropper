@@ -13,8 +13,8 @@ func TestParseURIList(t *testing.T) {
 	}{
 		{
 			name: "uri list",
-			in:   "file:///home/artur/a.txt\r\nfile:///home/artur/My%20Photo.png\r\n",
-			want: []string{"/home/artur/a.txt", "/home/artur/My Photo.png"},
+			in:   "file:///home/me/a.txt\r\nfile:///home/me/My%20Photo.png\r\n",
+			want: []string{"/home/me/a.txt", "/home/me/My Photo.png"},
 		},
 		{
 			name: "gnome copied files",
