@@ -41,6 +41,15 @@ func install(exe string, flags []string) error {
 		fmt.Println("Installed", bin)
 	}
 
+	// The desktop entry lists taildropper in app launchers.
+	entry := desktopPath(home)
+	if err := os.MkdirAll(filepath.Dir(entry), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(entry, []byte(desktopEntry(bin)), 0o644); err != nil {
+		return err
+	}
+
 	unitPath := filepath.Join(home, ".config", "systemd", "user", unit)
 	if err := os.MkdirAll(filepath.Dir(unitPath), 0o755); err != nil {
 		return err
@@ -79,6 +88,7 @@ func uninstall() error {
 		filepath.Join(home, ".config", "systemd", "user", unit),
 		filepath.Join(home, ".local", "bin", "taildropper"),
 		iconPath(home),
+		desktopPath(home),
 	} {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
@@ -89,6 +99,24 @@ func uninstall() error {
 	}
 	fmt.Println("Removed the receiver and the installed binary")
 	return nil
+}
+
+func desktopPath(home string) string {
+	return filepath.Join(home, ".local", "share", "applications", "taildropper.desktop")
+}
+
+func desktopEntry(bin string) string {
+	return `[Desktop Entry]
+Type=Application
+Name=taildropper
+Comment=Send files to your devices with Taildrop
+Exec="` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(bin) + `"
+Icon=taildropper
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=taildrop;tailscale;send;share;
+StartupWMClass=taildropper
+`
 }
 
 // iconPath is where notifications find the icon by name ("taildropper").

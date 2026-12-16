@@ -186,8 +186,9 @@ build/bin/taildropper install
 
 `install --dir <folder>` changes where received files go, and
 `install --shortcut <keys>` the macOS shortcut (see [Shortcut](#shortcut)).
-On Linux, `install` also puts the icon in `~/.local/share/icons` for the
-notifications. Running `install`
+On Linux, `install` also adds a desktop entry
+(`~/.local/share/applications/taildropper.desktop`), so app launchers list
+taildropper, and the icon in `~/.local/share/icons`. Running `install`
 again updates the app and restarts the receiver; `taildropper uninstall`
 removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
 `journalctl --user -u taildropper-receive` on Linux.
