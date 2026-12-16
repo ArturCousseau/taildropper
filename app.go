@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	goruntime "runtime"
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/ArturCousseau/taildropper/internal/clipboard"
 	"github.com/ArturCousseau/taildropper/internal/devices"
+	"github.com/ArturCousseau/taildropper/internal/send"
 	"github.com/ArturCousseau/taildropper/internal/staging"
 )
 
@@ -117,6 +119,31 @@ func (a *App) Devices() (devices.List, error) {
 		return devices.List{}, fmt.Errorf("can't reach Tailscale: %w", err)
 	}
 	return list, nil
+}
+
+// Send sends the files to the device, emitting "send:progress" events with a
+// send.Progress, and removes pasted text and images once they are sent.
+func (a *App) Send(device string, paths []string) error {
+	var last time.Time
+	lastIndex := 0
+	err := send.Files(a.ctx, &a.lc, device, paths, func(p send.Progress) {
+		// A few updates per second are enough for a progress bar.
+		if p.Index == lastIndex && p.Sent < p.Total && time.Since(last) < 50*time.Millisecond {
+			return
+		}
+		last, lastIndex = time.Now(), p.Index
+		runtime.EventsEmit(a.ctx, "send:progress", p)
+	})
+	if errors.Is(err, send.ErrAccessDenied) && goruntime.GOOS == "linux" {
+		return fmt.Errorf("%w. Run once: sudo tailscale set --operator=$USER", err)
+	}
+	if err != nil {
+		return err
+	}
+	if dir, err := staging.Dir(); err == nil {
+		staging.Clean(dir, paths)
+	}
+	return nil
 }
 
 // Close quits the app.

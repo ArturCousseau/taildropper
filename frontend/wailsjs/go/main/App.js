@@ -21,3 +21,7 @@ export function Paste() {
 export function SelectFiles() {
   return window['go']['main']['App']['SelectFiles']();
 }
+
+export function Send(arg1, arg2) {
+  return window['go']['main']['App']['Send'](arg1, arg2);
+}

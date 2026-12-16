@@ -12,3 +12,5 @@ export function Devices():Promise<devices.List>;
 export function Paste():Promise<main.Added>;
 
 export function SelectFiles():Promise<main.Added>;
+
+export function Send(arg1:string,arg2:Array<string>):Promise<void>;
