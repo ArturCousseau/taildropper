@@ -59,6 +59,22 @@ func install(exe, dir string) error {
 	return nil
 }
 
+func startReceiver() error {
+	plist, err := plistPath()
+	if err != nil {
+		return err
+	}
+	if _, err := os.Stat(plist); err != nil {
+		return nil // not installed
+	}
+	// Loads the agent if it was quit or never loaded; a running one is left
+	// alone.
+	if err := run("launchctl", "print", domain()+"/"+label); err != nil {
+		return run("launchctl", "bootstrap", domain(), plist)
+	}
+	return run("launchctl", "kickstart", domain()+"/"+label)
+}
+
 func uninstall() error {
 	_ = run("launchctl", "bootout", domain()+"/"+label)
 	plist, err := plistPath()
@@ -110,7 +126,10 @@ func agentPlist(args []string, logPath string) []byte {
 	<key>RunAtLoad</key>
 	<true/>
 	<key>KeepAlive</key>
-	<true/>
+	<dict>
+		<key>SuccessfulExit</key>
+		<false/>
+	</dict>
 	<key>ProcessType</key>
 	<string>Interactive</string>
 	<key>StandardOutPath</key>

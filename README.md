@@ -112,17 +112,21 @@ and the system font. See [CLAUDE.md](CLAUDE.md#look) for details.
 
 ## Shortcut
 
-The app does not register a global shortcut itself (for now). The shortcut
-lives in the window manager config in the dotfiles:
+`Hyper+Shift+C` (Control+Option+Shift+Command+C) opens the window.
 
-- macOS: AeroSpace (`~/.aerospace.toml`)
-- Linux: Hyprland (`~/.config/hypr/user.lua`)
+- **macOS:** the receiver registers it, so it works without any window
+  manager config. The receiver also puts an icon in the menu bar, with
+  **Send Files…** and **Quit taildropper**; the app has no Dock icon. After
+  quitting, opening the window starts the receiver again.
+- **Linux:** Wayland doesn't let apps grab global keys, so the shortcut lives
+  in the Hyprland config in the dotfiles (`~/.config/hypr/user.lua`),
+  running `~/.local/bin/taildropper`.
+
+Only one window opens at a time: the shortcut pressed again brings it
+forward.
 
 ## Open questions
 
-- Send to several devices at once? Easy to do, but the list would need
-  checkboxes instead of a single selection.
-- Register the global shortcut inside the app instead of the window manager?
 - Links: send as `.txt`, or as a format the receiver can open directly?
 
 ## First step

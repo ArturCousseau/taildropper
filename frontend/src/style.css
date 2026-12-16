@@ -48,22 +48,6 @@ body {
     --wails-drop-target: drop;
 }
 
-/* Drag area under the macOS traffic lights, over the hidden title bar. */
-.titlebar {
-    display: none;
-}
-
-.darwin .titlebar {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 34px;
-    z-index: 1;
-    --wails-draggable: drag;
-}
-
 h1, h2 {
     margin: 0;
     font-weight: 700;
@@ -86,10 +70,6 @@ h2 {
     gap: 10px;
     height: 100%;
     padding: 12px 16px;
-}
-
-.darwin .drop {
-    padding-top: 34px;
 }
 
 .zone {
@@ -181,10 +161,6 @@ kbd {
     transition: background 0.1s;
 }
 
-.darwin .sidebar {
-    padding-top: 40px;
-}
-
 .wails-drop-target-active .sidebar {
     background: #22191a;
 }
@@ -273,10 +249,6 @@ kbd {
     flex-direction: column;
     gap: 12px;
     padding: 16px 12px 12px;
-}
-
-.darwin .main {
-    padding-top: 40px;
 }
 
 .main h1 {

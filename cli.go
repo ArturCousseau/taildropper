@@ -10,6 +10,7 @@ import (
 
 	"github.com/ArturCousseau/taildropper/internal/install"
 	"github.com/ArturCousseau/taildropper/internal/mainloop"
+	"github.com/ArturCousseau/taildropper/internal/menubar"
 	"github.com/ArturCousseau/taildropper/internal/receive"
 )
 
@@ -33,6 +34,7 @@ func receiveCommand(args []string) {
 		log.Fatal(err)
 	}
 	log.Printf("receiving in %s", d)
+	menubar.Setup(d)
 	mainloop.Run(func() error {
 		return receive.Run(context.Background(), d)
 	})

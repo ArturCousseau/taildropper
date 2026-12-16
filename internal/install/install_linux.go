@@ -44,6 +44,13 @@ func install(exe, dir string) error {
 	return nil
 }
 
+func startReceiver() error {
+	if err := run("systemctl", "--user", "cat", unit); err != nil {
+		return nil // not installed
+	}
+	return run("systemctl", "--user", "start", unit)
+}
+
 func uninstall() error {
 	home, err := os.UserHomeDir()
 	if err != nil {

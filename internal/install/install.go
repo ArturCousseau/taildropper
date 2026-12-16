@@ -22,6 +22,13 @@ func Install(dir string) error {
 	return install(exe, dir)
 }
 
+// StartReceiver starts the installed receiver if it isn't running, for
+// example after it was quit from the menu bar. It does nothing when
+// taildropper isn't installed.
+func StartReceiver() error {
+	return startReceiver()
+}
+
 // Uninstall stops and removes the receive service and the installed app.
 func Uninstall() error {
 	return uninstall()

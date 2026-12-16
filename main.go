@@ -46,6 +46,7 @@ func runWindow() {
 		},
 		BackgroundColour: &options.RGBA{R: 0x1e, G: 0x1e, B: 0x1e, A: 255},
 		OnStartup:        app.startup,
+		OnDomReady:       app.domReady,
 		DragAndDrop: &options.DragAndDrop{
 			EnableFileDrop:     true,
 			DisableWebViewDrop: true,
