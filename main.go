@@ -3,6 +3,8 @@ package main
 import (
 	"embed"
 	"log"
+	"os"
+	"runtime"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -14,7 +16,23 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
+// AppKit, and so Wails and the receiver on macOS, must run on the main
+// thread.
+func init() {
+	runtime.LockOSThread()
+}
+
 func main() {
+	if len(os.Args) > 1 {
+		if command, ok := commands[os.Args[1]]; ok {
+			command(os.Args[2:])
+			return
+		}
+	}
+	runWindow()
+}
+
+func runWindow() {
 	app := NewApp()
 
 	err := wails.Run(&options.App{

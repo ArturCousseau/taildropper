@@ -86,7 +86,7 @@ func (a *App) Paste() (Added, error) {
 		path, err = staging.SavePNG(dir, c.PNG, time.Now())
 		kind = "image"
 	} else {
-		path, err = staging.SaveText(dir, c.Text, time.Now())
+		path, err = staging.SaveText(dir, c.Text, a.selfName(), time.Now())
 		kind = "text"
 	}
 	if err != nil {
@@ -144,6 +144,15 @@ func (a *App) Send(device string, paths []string) error {
 		staging.Clean(dir, paths)
 	}
 	return nil
+}
+
+// selfName returns this machine's name for the text file names, or "" when
+// tailscaled can't tell; the text is still sent, without a sender.
+func (a *App) selfName() string {
+	ctx, cancel := context.WithTimeout(a.ctx, 2*time.Second)
+	defer cancel()
+	name, _ := devices.SelfName(ctx, &a.lc)
+	return name
 }
 
 // Close quits the app.

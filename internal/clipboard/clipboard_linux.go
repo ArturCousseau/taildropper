@@ -26,6 +26,7 @@ type tool struct {
 	name  string
 	types []string // lists the offered MIME types
 	get   []string // prints one type; the type is appended
+	set   []string // copies stdin
 }
 
 var (
@@ -33,21 +34,32 @@ var (
 		name:  "wl-paste",
 		types: []string{"wl-paste", "--list-types"},
 		get:   []string{"wl-paste", "--no-newline", "--type"},
+		set:   []string{"wl-copy"},
 	}
 	x11 = tool{
 		name:  "xclip",
 		types: []string{"xclip", "-selection", "clipboard", "-out", "-target", "TARGETS"},
 		get:   []string{"xclip", "-selection", "clipboard", "-out", "-target"},
+		set:   []string{"xclip", "-selection", "clipboard", "-in"},
 	}
 )
 
-func read() (Content, error) {
+// pick returns the tool for this session.
+func pick() (tool, error) {
 	t := x11
 	if os.Getenv("WAYLAND_DISPLAY") != "" {
 		t = wayland
 	}
 	if _, err := exec.LookPath(t.name); err != nil {
-		return Content{}, fmt.Errorf("reading the clipboard needs %s: %w", t.name, err)
+		return tool{}, fmt.Errorf("the clipboard needs %s: %w", t.name, err)
+	}
+	return t, nil
+}
+
+func read() (Content, error) {
+	t, err := pick()
+	if err != nil {
+		return Content{}, err
 	}
 
 	out, err := run(t.types)
@@ -89,6 +101,21 @@ func read() (Content, error) {
 	}
 
 	return Content{}, nil
+}
+
+func writeText(text string) error {
+	t, err := pick()
+	if err != nil {
+		return err
+	}
+	// Both tools fork a child that keeps serving the clipboard. Its output
+	// is left unconnected, or waiting for the command would wait for it.
+	cmd := exec.Command(t.set[0], t.set[1:]...)
+	cmd.Stdin = strings.NewReader(text)
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("%s: %w", t.name, err)
+	}
+	return nil
 }
 
 // first returns the first of want that is offered.

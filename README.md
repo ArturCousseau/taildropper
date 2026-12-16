@@ -4,9 +4,9 @@ A small drop window for [Taildrop](https://tailscale.com/kb/1106/taildrop):
 press a shortcut, drop or paste files, pick one of your devices, done.
 Runs on macOS and Linux.
 
-> Work in progress: this README is the spec. The sending flow (steps 1 to 3)
-> works; [Text](#text) on the receiving side and [Receiving](#receiving) are
-> not implemented yet.
+> Work in progress: this README is the spec. Sending (steps 1 to 3) and
+> receiving work on both systems; see [Open questions](#open-questions) for
+> what is still undecided.
 > Not affiliated with Tailscale.
 
 ## Why
@@ -66,24 +66,33 @@ On Linux, sending also needs the one-time
 ## Text
 
 Taildrop only sends files. Pasted text is saved as
-`text-YYYY-MM-DD-HHMMSS.txt` and sent like any other file; a pasted image
-becomes a `.png` the same way.
+`text-YYYY-MM-DD-HHMMSS-<sender>.txt` and sent like any other file, where
+`<sender>` is the sending machine's MagicDNS name (Taildrop itself doesn't
+tell the receiver who sent a file). A pasted image becomes
+`image-YYYY-MM-DD-HHMMSS.png` the same way.
 
-When a `text-*.txt` arrives on a machine running taildropper, it copies the
-content to the clipboard, shows a notification ("Text from dcos-nagi copied")
-and deletes the file. On devices without taildropper (Android, Windows) it
-arrives as a plain `.txt` in the usual Taildrop folder.
+When such a text arrives on a machine running the taildropper receiver, it
+copies the content to the clipboard, shows a notification ("Text from
+dcos-nagi copied", with the start of the text) and deletes the file. Texts
+over 10 MB stay as files. On devices without taildropper (Android, Windows)
+it arrives as a plain `.txt` in the usual Taildrop folder.
 
 ## Receiving
 
-- **macOS:** the Tailscale app receives files and you choose the folder in
-  its settings. taildropper does not take over receiving; it only watches
-  that folder for `text-*.txt` files.
-- **Linux:** files wait in `tailscaled` until something runs
-  `tailscale file get`. taildropper sets up a user service running
-  `tailscale file get --loop --conflict=rename <folder>`, with the folder as
-  a setting, and notifies when a file arrives. This needs a one-time
-  `sudo tailscale set --operator=$USER`.
+Receiving runs in the background as `taildropper receive`, a user service
+set up by `taildropper install` (see [Install](#install)). The folder is
+`--dir`, by default Downloads.
+
+- **macOS:** the Tailscale app receives files into `~/Downloads` (it has no
+  folder setting). taildropper does not take over receiving; it only watches
+  that folder for texts. The first time, macOS asks to let taildropper read
+  Downloads and to show notifications.
+- **Linux:** files wait in `tailscaled` until something takes them. The
+  receiver takes them through the local API as they arrive, saves files in
+  the folder (renaming to `name (1).ext` on a clash, like
+  `tailscale file get --conflict=rename`), puts texts on the clipboard, and
+  notifies with `notify-send`. Files that were already waiting are taken
+  too. This needs a one-time `sudo tailscale set --operator=$USER`.
 
 ## Look
 
@@ -153,4 +162,22 @@ wails build -tags webkit2_41   # build/bin/taildropper
 ```
 
 `wails dev` runs it with live reload (add `-tags webkit2_41` on Linux). On
-Wayland the app id is `taildropper`, for a floating window rule.
+Wayland the app id is `taildropper`, for a floating window rule; the macOS
+bundle id is `com.wails.taildropper`.
+
+## Install
+
+Run `install` from the build:
+
+```sh
+# macOS: copies the app to /Applications and starts a LaunchAgent
+build/bin/taildropper.app/Contents/MacOS/taildropper install
+
+# Linux: copies the binary to ~/.local/bin and starts a systemd user unit
+build/bin/taildropper install
+```
+
+`install --dir <folder>` changes where received files go. Running `install`
+again updates the app and restarts the receiver; `taildropper uninstall`
+removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
+`journalctl --user -u taildropper-receive` on Linux.

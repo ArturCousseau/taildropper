@@ -8,6 +8,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"time"
 )
 
@@ -25,26 +27,59 @@ func Dir() (string, error) {
 	return dir, nil
 }
 
-// SaveText saves text as text-YYYY-MM-DD-HHMMSS.txt in dir. The prefix is
-// how a receiving taildropper recognizes text to put on its clipboard.
-func SaveText(dir, text string, now time.Time) (string, error) {
-	return save(dir, "text", ".txt", []byte(text), now)
+// SaveText saves text as text-YYYY-MM-DD-HHMMSS-<sender>.txt in dir, where
+// sender is this machine's MagicDNS name. The name is how a receiving
+// taildropper recognizes text to put on its clipboard (see ParseTextName),
+// and the sender is what its notification shows. An empty or unusable
+// sender is left out.
+func SaveText(dir, text, sender string, now time.Time) (string, error) {
+	return save(dir, "text", cleanSender(sender), ".txt", []byte(text), now)
 }
 
 // SavePNG saves a PNG image as image-YYYY-MM-DD-HHMMSS.png in dir.
 func SavePNG(dir string, data []byte, now time.Time) (string, error) {
-	return save(dir, "image", ".png", data, now)
+	return save(dir, "image", "", ".png", data, now)
 }
 
-// save writes data to a new file named after now, adding -2, -3… when
-// several pastes land in the same second.
-func save(dir, prefix, ext string, data []byte, now time.Time) (string, error) {
+// textName matches the names SaveText makes, plus the " (1)" a receiver adds
+// when the name is taken.
+var textName = regexp.MustCompile(`^text-\d{4}-\d{2}-\d{2}-\d{6}(?:-\d{1,2})?(?:-([a-z0-9][a-z0-9-]*))?(?: \(\d+\))?\.txt$`)
+
+// ParseTextName reports whether name is a text sent by taildropper, and who
+// sent it (empty when unknown).
+func ParseTextName(name string) (sender string, ok bool) {
+	m := textName.FindStringSubmatch(name)
+	if m == nil {
+		return "", false
+	}
+	return m[1], true
+}
+
+var dnsLabel = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
+
+// cleanSender keeps a sender name that fits in a file name and in the text
+// name pattern: a lowercase DNS label.
+func cleanSender(s string) string {
+	s = strings.ToLower(s)
+	if !dnsLabel.MatchString(s) {
+		return ""
+	}
+	return s
+}
+
+// save writes data to a new file named after now (and the suffix, if any),
+// adding -2, -3… when several pastes land in the same second.
+func save(dir, prefix, suffix, ext string, data []byte, now time.Time) (string, error) {
 	base := prefix + "-" + now.Format("2006-01-02-150405")
 	for n := 1; n < 100; n++ {
-		name := base + ext
+		name := base
 		if n > 1 {
-			name = fmt.Sprintf("%s-%d%s", base, n, ext)
+			name += fmt.Sprintf("-%d", n)
 		}
+		if suffix != "" {
+			name += "-" + suffix
+		}
+		name += ext
 		path := filepath.Join(dir, name)
 		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 		if errors.Is(err, fs.ErrExist) {
