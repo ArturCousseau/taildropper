@@ -10,6 +10,10 @@ export function Close() {
   return window['go']['main']['App']['Close']();
 }
 
+export function Devices() {
+  return window['go']['main']['App']['Devices']();
+}
+
 export function Paste() {
   return window['go']['main']['App']['Paste']();
 }

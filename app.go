@@ -9,8 +9,10 @@ import (
 	"time"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"tailscale.com/client/local"
 
 	"github.com/ArturCousseau/taildropper/internal/clipboard"
+	"github.com/ArturCousseau/taildropper/internal/devices"
 	"github.com/ArturCousseau/taildropper/internal/staging"
 )
 
@@ -34,6 +36,7 @@ type Added struct {
 // App holds the methods bound to the frontend.
 type App struct {
 	ctx context.Context
+	lc  local.Client
 }
 
 func NewApp() *App {
@@ -103,6 +106,17 @@ func (a *App) SelectFiles() (Added, error) {
 		return Added{}, err
 	}
 	return a.AddPaths(paths), nil
+}
+
+// Devices lists the user's devices from the local tailscaled.
+func (a *App) Devices() (devices.List, error) {
+	ctx, cancel := context.WithTimeout(a.ctx, 5*time.Second)
+	defer cancel()
+	list, err := devices.Load(ctx, &a.lc)
+	if err != nil {
+		return devices.List{}, fmt.Errorf("can't reach Tailscale: %w", err)
+	}
+	return list, nil
 }
 
 // Close quits the app.

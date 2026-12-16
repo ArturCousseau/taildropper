@@ -4,8 +4,8 @@ A small drop window for [Taildrop](https://tailscale.com/kb/1106/taildrop):
 press a shortcut, drop or paste files, pick one of your devices, done.
 Runs on macOS and Linux.
 
-> Work in progress: this README is the spec. Only a prototype of step 1
-> (see [First step](#first-step)) is implemented.
+> Work in progress: this README is the spec. Steps 1 and 2 of the flow are
+> implemented (see [First step](#first-step)); sending (step 3) is not yet.
 > Not affiliated with Tailscale.
 
 ## Why
@@ -123,6 +123,10 @@ pasted files as anonymous blobs (and not at all on WebKitGTK):
 - **Linux:** `wl-paste` (wl-clipboard) on Wayland, `xclip` on X11, in this
   order: `text/uri-list` or `x-special/gnome-copied-files`, an image
   (converted to PNG), text.
+
+The device list (step 2) comes from the local `tailscaled`: `Status` for the
+user's own, untagged devices, and `FileTargets` for the ones that can receive
+files. It refreshes every few seconds while shown.
 
 Pasted text and images are saved in the user cache folder
 (`taildropper/staging`) as `text-YYYY-MM-DD-HHMMSS.txt` and
