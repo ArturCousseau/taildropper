@@ -83,6 +83,18 @@ func fromStatus(st *ipnstate.Status, targets []apitype.FileTarget) List {
 	return list
 }
 
+// SelfName returns this machine's name as the other devices list it.
+func SelfName(ctx context.Context, lc *local.Client) (string, error) {
+	st, err := lc.StatusWithoutPeers(ctx)
+	if err != nil {
+		return "", err
+	}
+	if st.Self == nil {
+		return "", nil
+	}
+	return name(st.Self), nil
+}
+
 func name(p *ipnstate.PeerStatus) string {
 	if label, _, _ := strings.Cut(p.DNSName, "."); label != "" {
 		return label

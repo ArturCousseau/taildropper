@@ -12,12 +12,12 @@ func TestSaveText(t *testing.T) {
 	now := time.Date(2026, 12, 16, 14, 30, 5, 0, time.Local)
 
 	want := []string{
-		"text-2026-12-16-143005.txt",
-		"text-2026-12-16-143005-2.txt",
-		"text-2026-12-16-143005-3.txt",
+		"text-2026-12-16-143005-dcos-nagi.txt",
+		"text-2026-12-16-143005-2-dcos-nagi.txt",
+		"text-2026-12-16-143005-3-dcos-nagi.txt",
 	}
 	for i, name := range want {
-		path, err := SaveText(dir, "hello", now)
+		path, err := SaveText(dir, "hello", "dcos-nagi", now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -51,7 +51,7 @@ func TestSavePNG(t *testing.T) {
 func TestClean(t *testing.T) {
 	dir := t.TempDir()
 	other := t.TempDir()
-	staged, err := SaveText(dir, "hello", time.Now())
+	staged, err := SaveText(dir, "hello", "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,5 +67,41 @@ func TestClean(t *testing.T) {
 	}
 	if _, err := os.Stat(kept); err != nil {
 		t.Errorf("other file removed: %v", err)
+	}
+}
+
+func TestSaveTextWithoutSender(t *testing.T) {
+	now := time.Date(2026, 12, 16, 14, 30, 5, 0, time.Local)
+	for _, sender := range []string{"", "Artur’s Mac mini"} {
+		path, err := SaveText(t.TempDir(), "hello", sender, now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, want := filepath.Base(path), "text-2026-12-16-143005.txt"; got != want {
+			t.Errorf("sender %q: got %s, want %s", sender, got, want)
+		}
+	}
+}
+
+func TestParseTextName(t *testing.T) {
+	tests := []struct {
+		name   string
+		sender string
+		ok     bool
+	}{
+		{"text-2026-12-16-143005-dcos-nagi.txt", "dcos-nagi", true},
+		{"text-2026-12-16-143005-2-arturs-mac-mini.txt", "arturs-mac-mini", true},
+		{"text-2026-12-16-143005-dcos-nagi (1).txt", "dcos-nagi", true},
+		{"text-2026-12-16-143005.txt", "", true},
+		{"text-2026-12-16-143005-2.txt", "", true},
+		{"text-notes.txt", "", false},
+		{"image-2026-12-16-143005.png", "", false},
+		{"text-2026-12-16-143005-dcos-nagi.txt.partial", "", false},
+	}
+	for _, tt := range tests {
+		sender, ok := ParseTextName(tt.name)
+		if sender != tt.sender || ok != tt.ok {
+			t.Errorf("ParseTextName(%q) = %q, %v; want %q, %v", tt.name, sender, ok, tt.sender, tt.ok)
+		}
 	}
 }

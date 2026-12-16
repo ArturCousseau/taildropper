@@ -1,5 +1,5 @@
 // Package clipboard reads the system clipboard as copied files, an image or
-// text. The web view only exposes pasted files as anonymous blobs (and not at
+// text, and puts received text on it. The web view only exposes pasted files as anonymous blobs (and not at
 // all on WebKitGTK), so the clipboard is read natively instead.
 package clipboard
 
@@ -25,6 +25,11 @@ func (c Content) Empty() bool {
 // Read returns the current clipboard content.
 func Read() (Content, error) {
 	return read()
+}
+
+// WriteText puts text on the clipboard.
+func WriteText(text string) error {
+	return writeText(text)
 }
 
 // parseURIList returns the local paths in a text/uri-list (RFC 2483). It

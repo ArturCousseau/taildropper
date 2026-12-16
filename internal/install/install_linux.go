@@ -1,0 +1,116 @@
+package install
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+const unit = "taildropper-receive.service"
+
+func install(exe, dir string) error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	bin := filepath.Join(home, ".local", "bin", "taildropper")
+	if exe != bin {
+		if err := copyExecutable(exe, bin); err != nil {
+			return err
+		}
+		fmt.Println("Installed", bin)
+	}
+
+	unitPath := filepath.Join(home, ".config", "systemd", "user", unit)
+	if err := os.MkdirAll(filepath.Dir(unitPath), 0o755); err != nil {
+		return err
+	}
+	if err := os.WriteFile(unitPath, []byte(unitFile(receiveArgs(bin, dir))), 0o644); err != nil {
+		return err
+	}
+	for _, args := range [][]string{
+		{"--user", "daemon-reload"},
+		{"--user", "enable", unit},
+		{"--user", "restart", unit},
+	} {
+		if err := run("systemctl", args...); err != nil {
+			return err
+		}
+	}
+	fmt.Println("Started the receiver:", unitPath)
+	fmt.Println("Log: journalctl --user -u", unit)
+	return nil
+}
+
+func uninstall() error {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return err
+	}
+	_ = run("systemctl", "--user", "disable", "--now", unit)
+	for _, path := range []string{
+		filepath.Join(home, ".config", "systemd", "user", unit),
+		filepath.Join(home, ".local", "bin", "taildropper"),
+	} {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+	}
+	if err := run("systemctl", "--user", "daemon-reload"); err != nil {
+		return err
+	}
+	fmt.Println("Removed the receiver and the installed binary")
+	return nil
+}
+
+// copyExecutable writes src to dst through a temporary file and a rename,
+// which also works while dst is running.
+func copyExecutable(src, dst string) error {
+	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+		return err
+	}
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	tmp, err := os.CreateTemp(filepath.Dir(dst), ".taildropper-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(tmp.Name())
+	if _, err := io.Copy(tmp, in); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(0o755); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), dst)
+}
+
+func unitFile(args []string) string {
+	quoted := make([]string, len(args))
+	for i, a := range args {
+		quoted[i] = `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`, "%", "%%").Replace(a) + `"`
+	}
+	return `[Unit]
+Description=taildropper: receive Taildrop files
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=` + strings.Join(quoted, " ") + `
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target
+`
+}

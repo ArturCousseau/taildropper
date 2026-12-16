@@ -65,6 +65,16 @@ static pasteboard readPasteboard(void) {
 	return out;
 }
 
+static void writeText(const char *text) {
+	onMain(^{
+		@autoreleasepool {
+			NSPasteboard *pb = [NSPasteboard generalPasteboard];
+			[pb clearContents];
+			[pb setString:[NSString stringWithUTF8String:text] forType:NSPasteboardTypeString];
+		}
+	});
+}
+
 static void freePasteboard(pasteboard p) {
 	for (int i = 0; i < p.nfiles; i++) {
 		free(p.files[i]);
@@ -95,4 +105,11 @@ func read() (Content, error) {
 		c.Text = C.GoString(p.text)
 	}
 	return c, nil
+}
+
+func writeText(text string) error {
+	cs := C.CString(text)
+	defer C.free(unsafe.Pointer(cs))
+	C.writeText(cs)
+	return nil
 }
