@@ -4,10 +4,8 @@ A small drop window for [Taildrop](https://tailscale.com/kb/1106/taildrop):
 press a shortcut, drop or paste files, pick one of your devices, done.
 Runs on macOS and Linux.
 
-> Work in progress: this README is the spec. Sending (steps 1 to 3) and
-> receiving work on both systems; see [Open questions](#open-questions) for
-> what is still undecided.
-> Not affiliated with Tailscale.
+> Early, but working: sending and receiving work on macOS and Linux. Not
+> affiliated with Tailscale.
 
 ## Why
 
@@ -73,7 +71,7 @@ tell the receiver who sent a file). A pasted image becomes
 
 When such a text arrives on a machine running the taildropper receiver, it
 copies the content to the clipboard, shows a notification ("Text from
-dcos-nagi copied", with the start of the text) and deletes the file. Texts
+laptop copied", with the start of the text) and deletes the file. Texts
 over 10 MB stay as files. On devices without taildropper (Android, Windows)
 it arrives as a plain `.txt` in the usual Taildrop folder.
 
@@ -85,7 +83,8 @@ set up by `taildropper install` (see [Install](#install)). The folder is
 
 - **macOS:** the Tailscale app receives files into `~/Downloads` (it has no
   folder setting). taildropper does not take over receiving; it only watches
-  that folder for texts. The first time, macOS asks to let taildropper read
+  that folder for texts. Files downloaded from the web are ignored (macOS
+  marks them as quarantined), so a web page can't fill the clipboard. The first time, macOS asks to let taildropper read
   Downloads and to show notifications.
 - **Linux:** files wait in `tailscaled` until something takes them. The
   receiver takes them through the local API as they arrive, saves files in
@@ -121,24 +120,16 @@ browsers' "inspect element"). `install --shortcut` changes it, e.g.
   manager config. The receiver also puts an icon in the menu bar, with
   **Send Files…** and **Quit taildropper**; the app has no Dock icon. After
   quitting, opening the window starts the receiver again.
-- **Linux:** Wayland doesn't let apps grab global keys, so the shortcut lives
-  in the Hyprland config in the dotfiles (`~/.config/hypr/user.lua`),
-  running `~/.local/bin/taildropper`.
+- **Linux:** Wayland doesn't let apps grab global keys, so bind the shortcut
+  in your window manager or desktop to run `~/.local/bin/taildropper`. For
+  example, in Hyprland:
+  `bind = CTRL ALT, T, exec, ~/.local/bin/taildropper`.
 
 Only one window opens at a time: the shortcut pressed again brings it
 forward.
 
-## Open questions
+## How it works
 
-- Links: send as `.txt`, or as a format the receiver can open directly?
-
-## First step
-
-A prototype of step 1 only (drop zone, `Cmd+V` with files, text and images)
-on both systems, because file drop and clipboard formats are what differ the
-most between macOS and Linux.
-
-The prototype collects files in a list and stops there: nothing is sent yet.
 The clipboard is read natively, not through the web view, which only exposes
 pasted files as anonymous blobs (and not at all on WebKitGTK):
 
@@ -147,13 +138,13 @@ pasted files as anonymous blobs (and not at all on WebKitGTK):
   order: `text/uri-list` or `x-special/gnome-copied-files`, an image
   (converted to PNG), text.
 
-The device list (step 2) comes from the local `tailscaled`: `Status` for the
-user's own, untagged devices, and `FileTargets` for the ones that can receive
-files. It refreshes every few seconds while shown.
+The device list comes from the local `tailscaled`: `Status` for the user's
+own, untagged devices, and `FileTargets` for the ones that can receive files.
+It refreshes every few seconds while shown.
 
 Pasted text and images are saved in the user cache folder
-(`taildropper/staging`) as `text-YYYY-MM-DD-HHMMSS.txt` and
-`image-YYYY-MM-DD-HHMMSS.png`.
+(`taildropper/staging`) until they are sent. Links are sent as text, like any
+other pasted text.
 
 ## Build
 
@@ -192,3 +183,7 @@ taildropper, and the icon in `~/.local/share/icons`. Running `install`
 again updates the app and restarts the receiver; `taildropper uninstall`
 removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
 `journalctl --user -u taildropper-receive` on Linux.
+
+## License
+
+[MIT](LICENSE)

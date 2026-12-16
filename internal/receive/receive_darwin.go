@@ -2,10 +2,13 @@ package receive
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"path/filepath"
 	"time"
+
+	"golang.org/x/sys/unix"
 
 	"github.com/ArturCousseau/taildropper/internal/staging"
 )
@@ -20,7 +23,8 @@ const (
 
 // Run watches dir, where the Tailscale app saves received files, and moves
 // new texts to the clipboard. Texts already there when it starts are left
-// alone.
+// alone, and so are files downloaded from the web: browsers save to the same
+// folder, and a web page must not be able to fill the clipboard.
 func Run(ctx context.Context, dir string) error {
 	seen, err := texts(dir)
 	if err != nil {
@@ -67,6 +71,10 @@ func texts(dir string) (map[string]string, error) {
 }
 
 func receiveText(path, sender string) error {
+	if quarantined(path) {
+		log.Printf("ignoring %s: downloaded, not received with Taildrop", filepath.Base(path))
+		return nil
+	}
 	size, err := settle(path)
 	if err != nil {
 		return err
@@ -82,6 +90,14 @@ func receiveText(path, sender string) error {
 		return err
 	}
 	return os.Remove(path)
+}
+
+// quarantined reports whether macOS marked the file as downloaded, which
+// browsers do and the Tailscale app doesn't. When the attribute can't be
+// read for another reason, the file is treated as quarantined.
+func quarantined(path string) bool {
+	_, err := unix.Getxattr(path, "com.apple.quarantine", nil)
+	return !errors.Is(err, unix.ENOATTR)
 }
 
 // settle waits until the file stops growing, in case it is still being

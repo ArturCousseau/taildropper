@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	github.com/wailsapp/wails/v2 v2.17.3
+	golang.org/x/sys v0.50.0
 	tailscale.com v1.106.6
 )
 
@@ -52,9 +53,6 @@ require (
 	golang.org/x/exp v0.0.0-20260908205506-85c1c2202aba // indirect
 	golang.org/x/net v0.62.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.zx2c4.com/wireguard/windows v1.0.1 // indirect
 )
-
-// replace github.com/wailsapp/wails/v2 v2.17.3 => /Users/artur/go/pkg/mod

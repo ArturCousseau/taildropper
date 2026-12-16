@@ -37,9 +37,9 @@ func TestFromStatus(t *testing.T) {
 		Self: &ipnstate.PeerStatus{UserID: me},
 		User: map[tailcfg.UserID]tailcfg.UserProfile{me: {DisplayName: "Artur"}},
 		Peer: map[key.NodePublic]*ipnstate.PeerStatus{
-			key.NewNode().Public(): peer("1", "dcos-nagi.tail.ts.net.", "linux", me, true),
-			key.NewNode().Public(): peer("2", "A54.tail.ts.net.", "android", me, true),
-			key.NewNode().Public(): peer("3", "omarchy.tail.ts.net.", "linux", me, false),
+			key.NewNode().Public(): peer("1", "laptop.tail.ts.net.", "linux", me, true),
+			key.NewNode().Public(): peer("2", "Phone.tail.ts.net.", "android", me, true),
+			key.NewNode().Public(): peer("3", "desktop.tail.ts.net.", "linux", me, false),
 			key.NewNode().Public(): peer("4", "", "windows", me, true),
 			key.NewNode().Public(): peer("5", "friend.tail.ts.net.", "macOS", someoneElse, true),
 			key.NewNode().Public(): tagged,
@@ -54,10 +54,10 @@ func TestFromStatus(t *testing.T) {
 	want := List{
 		Owner: "Artur",
 		Devices: []Device{
-			{ID: "2", Name: "A54", IP: "100.64.0.2", OS: "android", Online: true, CanReceive: true},
-			{ID: "1", Name: "dcos-nagi", IP: "100.64.0.1", OS: "linux", Online: true, CanReceive: true},
+			{ID: "3", Name: "desktop", IP: "100.64.0.3", OS: "linux", Online: false, CanReceive: false},
 			{ID: "4", Name: "host-4", IP: "100.64.0.4", OS: "windows", Online: true, CanReceive: false},
-			{ID: "3", Name: "omarchy", IP: "100.64.0.3", OS: "linux", Online: false, CanReceive: false},
+			{ID: "1", Name: "laptop", IP: "100.64.0.1", OS: "linux", Online: true, CanReceive: true},
+			{ID: "2", Name: "Phone", IP: "100.64.0.2", OS: "android", Online: true, CanReceive: true},
 		},
 	}
 	if got := fromStatus(st, targets); !reflect.DeepEqual(got, want) {
