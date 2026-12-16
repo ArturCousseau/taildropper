@@ -8,3 +8,6 @@ design/reference/
 build/bin/
 node_modules/
 frontend/dist/
+
+# Wails cache
+frontend/package.json.md5

@@ -4,7 +4,8 @@ A small drop window for [Taildrop](https://tailscale.com/kb/1106/taildrop):
 press a shortcut, drop or paste files, pick one of your devices, done.
 Runs on macOS and Linux.
 
-> Work in progress: this README is the spec. Nothing is implemented yet.
+> Work in progress: this README is the spec. Only a prototype of step 1
+> (see [First step](#first-step)) is implemented.
 > Not affiliated with Tailscale.
 
 ## Why
@@ -113,3 +114,32 @@ lives in the window manager config in the dotfiles:
 A prototype of step 1 only (drop zone, `Cmd+V` with files, text and images)
 on both systems, because file drop and clipboard formats are what differ the
 most between macOS and Linux.
+
+The prototype collects files in a list and stops there: nothing is sent yet.
+The clipboard is read natively, not through the web view, which only exposes
+pasted files as anonymous blobs (and not at all on WebKitGTK):
+
+- **macOS:** `NSPasteboard`, in this order: file URLs, PNG/TIFF image, text.
+- **Linux:** `wl-paste` (wl-clipboard) on Wayland, `xclip` on X11, in this
+  order: `text/uri-list` or `x-special/gnome-copied-files`, an image
+  (converted to PNG), text.
+
+Pasted text and images are saved in the user cache folder
+(`taildropper/staging`) as `text-YYYY-MM-DD-HHMMSS.txt` and
+`image-YYYY-MM-DD-HHMMSS.png`.
+
+## Build
+
+Needs Go, Node.js and the [Wails v2 CLI](https://wails.io/docs/gettingstarted/installation)
+(`go install github.com/wailsapp/wails/v2/cmd/wails@latest`).
+
+```sh
+# macOS
+wails build            # build/bin/taildropper.app
+
+# Linux: webkit2gtk-4.1, and wl-clipboard (Wayland) or xclip (X11)
+wails build -tags webkit2_41   # build/bin/taildropper
+```
+
+`wails dev` runs it with live reload (add `-tags webkit2_41` on Linux). On
+Wayland the app id is `taildropper`, for a floating window rule.
