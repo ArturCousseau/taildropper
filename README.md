@@ -184,6 +184,9 @@ again updates the app and restarts the receiver; `taildropper uninstall`
 removes both. Logs: `~/Library/Logs/taildropper.log` on macOS,
 `journalctl --user -u taildropper-receive` on Linux.
 
+`taildropper version` prints the module version and the Git revision it was
+built from, with `-dirty` when the tree had uncommitted changes.
+
 ## License
 
 [MIT](LICENSE)
