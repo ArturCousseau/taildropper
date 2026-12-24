@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
 	"github.com/ArturCousseau/taildropper/internal/install"
 	"github.com/ArturCousseau/taildropper/internal/mainloop"
@@ -20,6 +21,7 @@ var commands = map[string]func(args []string){
 	"receive":   receiveCommand,
 	"install":   installCommand,
 	"uninstall": uninstallCommand,
+	"version":   versionCommand,
 }
 
 func receiveCommand(args []string) {
@@ -79,6 +81,41 @@ func uninstallCommand(args []string) {
 	if err := install.Uninstall(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func versionCommand(args []string) {
+	info, _ := debug.ReadBuildInfo() // nil when unavailable
+	fmt.Println(formatVersion(info))
+}
+
+// formatVersion renders the module version and the VCS revision from the
+// build info, e.g. "taildropper v1.2.0 (0123abc…-dirty)".
+func formatVersion(info *debug.BuildInfo) string {
+	if info == nil {
+		return "taildropper (unknown version)"
+	}
+	version := info.Main.Version
+	if version == "" {
+		version = "(devel)"
+	}
+	var revision string
+	var modified bool
+	for _, s := range info.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			revision = s.Value
+		case "vcs.modified":
+			modified = s.Value == "true"
+		}
+	}
+	out := "taildropper " + version
+	if revision != "" {
+		if modified {
+			revision += "-dirty"
+		}
+		out += " (" + revision + ")"
+	}
+	return out
 }
 
 // parseShortcut returns nil for "none".
